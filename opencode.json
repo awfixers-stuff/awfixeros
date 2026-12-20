@@ -1,0 +1,22 @@
+{
+  "mcp": {
+    "servers": {
+      "firecrawl": {
+        "type": "remote",
+        "url": "https://mcp.firecrawl.dev/v2/mcp-oauth"
+      },
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp/oauth"
+      },
+      "nixos": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "mcp-nixos"
+        ],
+        "protocol": "2026-07-28"
+      }
+    }
+  }
+}
