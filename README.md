@@ -25,6 +25,10 @@ A pin stays where it is when a comment above it says `# update: skip`, when a fl
 
 `scripts/update-pins.py --check` prints the plan and does not write or build.
 
+`awfixeros-auto-update.timer` (defined in `modules/auto-update.nix`) runs `python3 scripts/update-pins.py --check` as root every hour on the hour. When the check flags a bump or a leftover fake hash to repair, the service runs `scripts/update-pins.py` and then `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Follow it with `journalctl -u awfixeros-auto-update.service`; trigger it immediately with `sudo systemctl start awfixeros-auto-update.service`.
+
+`awfixeros-flake-update.timer` runs `nix flake update` daily. If `flake.lock` changes, the service runs `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Both auto-update services share a lock so they never update or switch concurrently. Logs: `journalctl -u awfixeros-flake-update.service`; trigger it with `sudo systemctl start awfixeros-flake-update.service`.
+
 A package whose upstream is not a GitHub/npm/apt source can ship an executable `update.py` next to its `default.nix`; the update script discovers and runs it. Discord Canary uses this for updates.discord.com: its pin lives in `packages/discord-canary/sources.json`, and `packages/discord-canary/update.py --check` reports whether a newer canary exists without writing. OpenCode Desktop uses it for opencode.ai's desktop update API: `packages/opencode-desktop/update.py` reads the linux-x64-appimage target's version, URL, and SHA-256 into `sources.json` the same way.
 
 ## Repository layout

@@ -80,17 +80,25 @@
         "SUPER+SHIFT,Up,move_client,up"
         "SUPER+SHIFT,Down,move_client,down"
 
-        # Tags 1-5 (Hyprland workspaces 1-5 parity): view / move-and-follow
+        # Tags 1-9: view / move-and-follow
         "SUPER,1,view,1,0"
         "SUPER,2,view,2,0"
         "SUPER,3,view,3,0"
         "SUPER,4,view,4,0"
         "SUPER,5,view,5,0"
+        "SUPER,6,view,6,0"
+        "SUPER,7,view,7,0"
+        "SUPER,8,view,8,0"
+        "SUPER,9,view,9,0"
         "SUPER+SHIFT,1,tag,1,0"
         "SUPER+SHIFT,2,tag,2,0"
         "SUPER+SHIFT,3,tag,3,0"
         "SUPER+SHIFT,4,tag,4,0"
         "SUPER+SHIFT,5,tag,5,0"
+        "SUPER+SHIFT,6,tag,6,0"
+        "SUPER+SHIFT,7,tag,7,0"
+        "SUPER+SHIFT,8,tag,8,0"
+        "SUPER+SHIFT,9,tag,9,0"
 
         # Screenshots — grim/slurp/satty scripts work on any wlroots
         # compositor (screenshot-window stays Hyprland-only: hyprctl).

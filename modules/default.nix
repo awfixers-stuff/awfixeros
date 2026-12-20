@@ -2,6 +2,7 @@
 {
   imports = [
     ./1password.nix
+    ./auto-update.nix
     ./chromium.nix
     ./environment.nix
     ./hacking.nix
