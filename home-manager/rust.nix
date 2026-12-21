@@ -89,14 +89,26 @@ in
       profile.release = {
         strip = "symbols";
         incremental = false;
+        # Cross-crate optimization without fat-LTO build cost on this
+        # 2-core fanless laptop. codegen-units = 1 trades release build time
+        # for better runtime codegen.
+        lto = "thin";
+        codegen-units = 1;
       };
 
       # GCC 16 accepts -fuse-ld=mold and finds ld.mold on PATH.
       # A store path is rejected.
+      # target-cpu=native enables this Skylake's AVX2/FMA/BMI2 features;
+      # binaries are local-only. Nightly's parallel frontend defaults to 2
+      # threads; use all 4 hardware threads while Cargo stays at jobs = 1.
       target."cfg(target_os = \"linux\")" = {
         rustflags = [
           "-C"
           "link-arg=-fuse-ld=mold"
+          "-C"
+          "target-cpu=native"
+          "-Zunstable-options"
+          "--jobs-frontend=4"
         ];
       };
     };
