@@ -49,9 +49,7 @@
   # Explicit: zswap + zram conflict; leave zswap off.
   boot.zswap.enable = false;
 
-  # No automatic GC/optimise timers (background I/O + memory spikes under builds).
-  nix.gc.automatic = false;
-  nix.optimise.automatic = false;
+  # Store GC/optimise schedules live in modules/gc.nix.
 
   boot.kernel.sysctl = {
     # zram-friendly: swap early to compressed RAM rather than thrashing late.

@@ -95,18 +95,7 @@
   systemd.services.systemd-factory-reset-request.enable = false;
   systemd.services.prepare-kexec.enable = false;
 
-  services.journald = {
-    settings.Journal = {
-      SystemMaxUse = "200M";
-      RuntimeMaxUse = "64M";
-      MaxRetentionSec = "14day";
-      MaxFileSec = "7day";
-      Storage = "persistent";
-      Compress = "yes";
-      RateLimitBurst = 100;
-      RateLimitIntervalSec = "30s";
-    };
-  };
+  # Journal size/retention caps live in modules/gc.nix.
 
   documentation = {
     enable = false;

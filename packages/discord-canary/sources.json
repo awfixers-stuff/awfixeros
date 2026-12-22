@@ -60,14 +60,14 @@
       "version": 1
     },
     "discord_utils": {
-      "hash": "sha256-XOzeDWeQQmcOKpdjFkHPFhvH+H6MuoHs1UbjCQlgFEo=",
-      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2596/discord_utils/5/full.distro",
-      "version": 5
+      "hash": "sha256-ZizQt8PUdNr3fjXH314yFjgSLwPdkTFaX7ZOMidGu/w=",
+      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2596/discord_utils/8/full.distro",
+      "version": 8
     },
     "discord_voice": {
-      "hash": "sha256-Jd9uqs0CO5j0TXENysTxl2/K4cCHw5DtrCyizbuIbdI=",
-      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2596/discord_voice/2/full.distro",
-      "version": 2
+      "hash": "sha256-jsIcozx92NmqSKq+zBmW2EKI9slj0WyBOXV4nmcn13Q=",
+      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2596/discord_voice/3/full.distro",
+      "version": 3
     },
     "discord_zstd": {
       "hash": "sha256-1v9RQJukEX2pFZkZd3kcFOFyQ4rgODM4cvO9IaTrYww=",

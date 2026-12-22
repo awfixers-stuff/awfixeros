@@ -11,6 +11,7 @@
     ./security.nix
     ./privacy.nix
     ./flatpak.nix
+    ./gc.nix
     ./desktop.nix
     ./acwm.nix
     ./nixld.nix

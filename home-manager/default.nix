@@ -42,6 +42,7 @@
 
   imports = [
     ./keyring.nix
+    ./appearance.nix
     ./acwm.nix
     ./screenshots.nix
     ./direnv.nix

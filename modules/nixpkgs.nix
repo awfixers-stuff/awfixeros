@@ -39,9 +39,7 @@
     ];
     max-jobs = 1;
     cores = 2;
-    # Leave free space / breathing room for the session during store GC pressure.
-    min-free = 512 * 1024 * 1024; # 512 MiB
-    max-free = 3 * 1024 * 1024 * 1024; # 3 GiB target after GC
+    # Store free-space/GC bounds live in modules/gc.nix.
   };
 
   nixpkgs.config.allowUnfree = true;

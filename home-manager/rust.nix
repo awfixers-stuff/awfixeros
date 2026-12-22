@@ -16,21 +16,6 @@ let
       "$@"
   '';
 
-  # cargo-sweep --time is whole days. On relatime, fingerprint atime stays
-  # at creation until the file is rewritten, so a short window deletes
-  # artifacts a build is still reading. Seven days keeps incremental state
-  # across a work week. Kache holds the copy that survives a sweep.
-  cargoSweep = pkgs.writeShellScript "cargo-sweep-projects" ''
-    set -eu
-    export PATH="${lib.makeBinPath [ pkgs.rust-nightly pkgs.procps pkgs.coreutils ]}:$PATH"
-    if pgrep -x rustc >/dev/null 2>&1 || pgrep -x cargo >/dev/null 2>&1 || pgrep -x kache >/dev/null 2>&1; then
-      echo "cargo, rustc, or kache is running; skipping sweep"
-      exit 0
-    fi
-    root="$HOME/Projects"
-    mkdir -p "$root"
-    exec ${lib.getExe pkgs.cargo-sweep} sweep --recursive --time 7 "$root"
-  '';
 in
 {
   # useUserPackages installs home.packages only on nixos-rebuild.
@@ -121,20 +106,5 @@ in
     local_only = true
   '';
 
-  systemd.user.services.cargo-sweep = {
-    Unit.Description = "Delete Cargo build artifacts older than 7 days under ~/Projects";
-    Service = {
-      Type = "oneshot";
-      ExecStart = cargoSweep;
-    };
-  };
-
-  systemd.user.timers.cargo-sweep = {
-    Unit.Description = "Sweep Cargo target artifacts daily";
-    Timer = {
-      OnCalendar = "daily";
-      Persistent = true;
-    };
-    Install.WantedBy = [ "timers.target" ];
-  };
+  # Cargo target sweep + user cache cleanup live in modules/gc.nix.
 }

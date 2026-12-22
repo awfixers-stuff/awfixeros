@@ -18,9 +18,11 @@
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.8.0";
     # acwm (local Zig Wayland compositor). Keep its own locked nixpkgs for
     # now: it pins libinput 1.31.3 / wlroots 0.20.2, avoiding the system
-    # nixpkgs libinput 1.33.0 touchpad SIGABRT on this laptop.
+    # nixpkgs libinput 1.33.0 touchpad SIGABRT on this laptop. Use git+file
+    # rather than path: so ignored build trees (.zig-cache, result*) stay out
+    # of the flake input hash/store.
     acwm = {
-      url = "path:/home/awfixer/Projects/acwm";
+      url = "git+file:///home/awfixer/Projects/acwm";
     };
     # Latest nightly. Toolchain is modules/rust.nix; cargo config is
     # home-manager/rust.nix. Branch input: `nfu` advances the pin.
