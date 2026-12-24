@@ -1,6 +1,8 @@
-# awfixeros
+# ACW's NixOS Conf
 
-Single-flake NixOS configuration ("the monolith") for one x86_64-linux laptop: OS modules, Home Manager setup, vendored package builds, and encrypted secrets all live in this repository.
+Single-flake NixOS configuration for one x86_64-linux laptop: the 12" Retina MacBook9,1 (m3-6Y30, 8 GiB RAM, fanless). OS modules, Home Manager setup, vendored package builds, and encrypted secrets all live in this repository.
+
+The git remote is [`awfixer/osconf`](https://github.com/awfixer/osconf), but the checkout lives at `~/awfixeros` — that path is hardcoded in the auto-update service, shell aliases, and flake paths. The hostname is `nixos` and the user is `awfixer`.
 
 ## Rebuild
 
@@ -9,7 +11,11 @@ git -C ~/awfixeros pull
 sudo nixos-rebuild switch --flake ~/awfixeros#laptop
 ```
 
-`.#nixos` is an alias of the same config kept for older muscle memory. The machine's hostname is `nixos`.
+`.#nixos` is an alias of the same config kept for older muscle memory. In zsh:
+
+- `nrs` — garbage-collect old generations, then `nixos-rebuild switch` with `--fallback --verbose --no-reexec`, then restart the Home Manager user unit
+- `hm-act` — restart `home-manager-awfixer.service` only
+- `nfu` — `nix flake update` for the branch inputs `nixpkgs home-manager sops-nix nix-flatpak rust-overlay`
 
 ## Update pins
 
@@ -25,41 +31,94 @@ A pin stays where it is when a comment above it says `# update: skip`, when a fl
 
 `scripts/update-pins.py --check` prints the plan and does not write or build.
 
-`awfixeros-auto-update.timer` (defined in `modules/auto-update.nix`) runs `python3 scripts/update-pins.py --check` as root every hour on the hour. When the check flags a bump or a leftover fake hash to repair, the service runs `scripts/update-pins.py` and then `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Follow it with `journalctl -u awfixeros-auto-update.service`; trigger it immediately with `sudo systemctl start awfixeros-auto-update.service`.
+A package whose upstream is not a GitHub/npm/apt source can ship an executable `update.py` next to its `default.nix`; the update script discovers and runs it:
 
-`awfixeros-flake-update.timer` runs `nix flake update` daily. If `flake.lock` changes, the service runs `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Both auto-update services share a lock so they never update or switch concurrently. Logs: `journalctl -u awfixeros-flake-update.service`; trigger it with `sudo systemctl start awfixeros-flake-update.service`.
+- `packages/discord-canary` — `updates.discord.com`; pin lives in `sources.json`, `update.py --check` reports without writing
+- `packages/discord-phoenix` — stable Phoenix channel; same `sources.json` / `update.py` layout
+- `packages/opencode-desktop` — opencode.ai desktop update API; `update.py` reads the `linux-x64-appimage` target's version, URL, and SHA-256 into `sources.json`
 
-A package whose upstream is not a GitHub/npm/apt source can ship an executable `update.py` next to its `default.nix`; the update script discovers and runs it. Discord Canary uses this for updates.discord.com: its pin lives in `packages/discord-canary/sources.json`, and `packages/discord-canary/update.py --check` reports whether a newer canary exists without writing. OpenCode Desktop uses it for opencode.ai's desktop update API: `packages/opencode-desktop/update.py` reads the linux-x64-appimage target's version, URL, and SHA-256 into `sources.json` the same way.
+### Automatic updates
+
+- `awfixeros-auto-update.timer` (defined in `modules/auto-update.nix`) runs `python3 scripts/update-pins.py --check` as root every hour on the hour. When the check flags a bump or a leftover fake hash to repair, the service runs `scripts/update-pins.py` and then `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Follow it with `journalctl -u awfixeros-auto-update.service`; trigger it immediately with `sudo systemctl start awfixeros-auto-update.service`.
+- `awfixeros-flake-update.timer` runs `nix flake update` daily. If `flake.lock` changes, the service runs `nixos-rebuild switch --flake /home/awfixer/awfixeros#laptop`. Logs: `journalctl -u awfixeros-flake-update.service`; trigger it with `sudo systemctl start awfixeros-flake-update.service`.
+- Both services share `/run/awfixeros-auto-update.lock` so they never update or switch concurrently, and the GC/optimise/cache jobs skip while the lock is held or Nix builders are active.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | [`flake.nix`](flake.nix) | Flake entry point: inputs, exported packages, dev shell, `nixosConfigurations.laptop` |
-| [`hosts/laptop/`](hosts/laptop/) | Machine-specific config: hardware, memory/zram/swap, kernel, thermal |
+| [`hosts/laptop/`](hosts/laptop/) | Machine-specific config: hardware, memory/zram/swap, kernel module pruning, thermal governor |
 | [`modules/`](modules/) | NixOS modules, imported via `modules/default.nix` |
 | [`home-manager/`](home-manager/) | Per-user Home Manager modules for user `awfixer` |
-| [`packages/`](packages/) | Vendored derivations built via `callPackage` |
+| [`packages/`](packages/) | Vendored derivations built via `callPackage` and exposed through the nixpkgs overlay |
+| [`scripts/update-pins.py`](scripts/update-pins.py) | Pin updater and builder |
 | [`secrets/secrets.yaml`](secrets/secrets.yaml) | sops-nix encrypted secrets |
-| [`docs/superpowers/`](docs/superpowers/) | Design docs, plans, and findings (mostly helium-devtools work) |
+| [`.sops.yaml`](.sops.yaml) | Public age key and creation rules for `secrets/` |
 
 ## Flake inputs
 
 - **nixpkgs** — `nixos-unstable`, with `allowUnfree`
 - **home-manager**, **sops-nix** — follow nixpkgs
 - **nix-flatpak** — `v0.8.0` (Cohesion on Flathub, Orion GTK beta on its own remote)
-- **acwm** — local path flake at `/home/awfixer/Projects/acwm`, the Wayland compositor (keeps its own locked nixpkgs for the laptop's libinput/wlroots pins); not bumped by `update-pins.py`
-- **hermes-agent** — [Hermes Agent](https://github.com/NousResearch/hermes-agent) flake, pinned to `v1.0.7` (tag input; `update-pins.py` bumps it). Builds the CLI (`hermes-cli`) and Electron desktop (`hermes-desktop`), combined as `hermes-agent`
+- **acwm** — local path flake at `/home/awfixer/Projects/acwm` (`git+file:///home/awfixer/Projects/acwm`), the Zig Wayland compositor. It keeps its own locked nixpkgs (libinput 1.31.3 / wlroots 0.20.2) to avoid the system libinput 1.33.0 touchpad tap-state abort, and is not bumped by `update-pins.py` or `nfu`
+- **rust-overlay** — nightly toolchain overlay (`nixpkgs` follows), moved by `nfu`
+- **hermes-agent** — [Hermes Agent](https://github.com/NousResearch/hermes-agent) flake pinned to `v1.0.7` (tag input; `update-pins.py` bumps it). Builds the CLI (`hermes-cli`) and Electron desktop (`hermes-desktop`), combined as `hermes-agent`. Keeps upstream's locked nixpkgs for its patchelf patch.
 
-## System modules (`modules/`)
+## Hardware & system modules (`hosts/laptop`, `modules/`)
 
-`environment.nix` is boot, locale, network, and daily packages. `programming.nix` is language toolchains. `hacking.nix` is scanners and packet tools. `privacy.nix` installs Tor Browser, Mullvad Browser, tor, torsocks, and Mullvad VPN with their daemons left off. `security.nix` is host hardening: AppArmor, auditd, USBGuard, fwupd, sudo, and kernel sysctls. The firewall drops inbound traffic and opens no ports. Those package modules are imported, so the tools stay on the system.
+The host is a fanless MacBook9,1:
 
-Also imported: acwm, desktop (SDDM/PAM), Flatpak, firewall, systemd tweaks, 1Password, Chromium, Nix LD, users, services, and sops-nix secrets.
+- `hosts/laptop/kernel.nix` codifies the hardware dump: initrd only loads `xhci_pci`/`nvme`, prunes unused SOF/AVS, PMC telemetry, and iTCO watchdog modules, pins legacy HDA with `dsp_driver=1`, and disables the NMI watchdog.
+- `hosts/laptop/memory.nix` sets up 200% zram (zstd, capped at 16 GiB) plus a 12 GiB `/var/lib/swapfile`, disk-backed `/tmp`, and swap-friendly sysctls.
+- `hosts/laptop/thermal.nix` installs `macbook-thermal`, a userspace governor that caps RAPL at 15/22 W and throttles above 85 °C, with the `balanced` power profile as default.
+
+Imported modules in `modules/default.nix`:
+
+- **environment** — systemd-boot, NetworkManager, Cloudflare timesync, `en_US.UTF-8`, `America/Los_Angeles`, daily CLI and GUI packages (Signal, Telegram, Ghostty, foot, Zed, Lapce, Chromium, Discord Canary/Phoenix, Readest, media/CLI tools)
+- **desktop** — SDDM Wayland with the `sddm-astronaut` theme, dconf/gvfs, upower, power-profiles-daemon, Intel iGPU graphics, `NIXOS_OZONE_WL=1`. libinput tapping is disabled because nixpkgs Weston/libinput 1.33.0 aborts on this laptop's Apple SPI touchpad at the SDDM greeter; acwm uses its own locked libinput 1.31.3.
+- **acwm** — Wayland session default, login entry, oo7 Secret Service/portal, and absolute-path overrides for the `acwm-portal` user units
+- **1password** — browser support manifest, allowed browser list, and Chromium-family native messaging hosts (Helium, Orion GTK, Brave)
+- **chromium** — system Chromium with the 1Password extension and `FIRECRAWL_CHROME_PATH`
+- **firewall** — inbound traffic dropped, no open ports, ping disabled, OpenSSH server and initrd SSH disabled
+- **security** — AppArmor, auditd rules, USBGuard, fwupd, sudo hardening, PAM fail delays, kernel hardening sysctls and cmdline params
+- **privacy** — Tor Browser, Mullvad Browser, tor/torsocks/nyx and Mullvad VPN installed; all tor and mullvad daemons left off
+- **flatpak** — `flathub` and `orion-beta` remotes with Cohesion and Orion GTK installed
+- **nixpkgs** — the local package overlay, flakes enabled, `max-jobs = 1` (8 GiB machine)
+- **nixld** — `programs.nix-ld` with GTK/X11/Wayland/GL libraries for unpatched binaries
+- **playwright** — Playwright CLI, driver, browsers, and MCP server on one nixpkgs revision; session env points local npm/Bun installs at the store browsers
+- **rust** — `rust-overlay` nightly toolchain with clippy, rustfmt, rust-analyzer, cranelift preview, plus mold, kache, and cargo-sweep
+- **programming** — Go, Kotlin/Gradle/JDK, Android tools, protobuf, OpenTofu, just, Clang, PHP/Composer, Gleam, Erlang/Elixir, GCC/make, Python, Node, uv, watchman
+- **hacking** — scanners and packet tools (nmap, nikto, Burp Suite, Metasploit, tcpdump, masscan, DNS recon tools, etc.)
+- **services** — xkb `us`, PipeWire/WirePlumber, Docker, Bluetooth + Blueman, RTKit
+- **systemd** — OOM killers disabled, `DefaultOOMPolicy=continue`, overcommit and panic-on-OOM sysctls, no IO/IP accounting
+- **gc** — central disk-cleanup policy: 8–20 GiB free-store bounds, daily GC keeping 7 days of generations, weekly store optimise, Docker prune (volumes included), cargo-sweep, user cache cleanup with exclusions, OpenCode snapshot pruning, Bun/npm cache pruning, trash cleanup; all gated on load/builders/auto-update lock
+- **auto-update** — the two timers and locked rebuild services described above
+- **users** — `awfixer` in `networkmanager`, `wheel`, `docker`, shell `zsh`, core dumps disabled
+- **programs** — zsh/htop/iftop enabled, atop CLI only
+- **sops** — see [Secrets](#secrets)
 
 ## Home Manager (`home-manager/`)
 
-User-level apps and settings: acwm, Ghostty, Helium, Cursor, Kraken Desktop, Gloomberb, Hermes Agent (CLI + desktop), Spotifast, Penguin Mail, Wispr Flow, git/ssh, zsh, direnv, Bun, keyring, screenshots, plus XDG mime defaults (Helium for web links, OnlyOffice for MS Office formats).
+Imported modules in `home-manager/default.nix` configure user `awfixer`:
+
+- **acwm** — Wayland compositor settings (monitor scale 1.5, floating bar, tile layout, keybinds, 1Password autostart)
+- **ghostty** — Ghostty config (JetBrains Mono, black background, zsh integration; binary installed system-wide)
+- **helium** / **helium-devtools** — Helium wrapper with the devtools extension, remote-debugging seeding, and `helium-devtools` MCP server; activation generates the bridge token/config
+- **rust** — nightly cargo wrapper (cranelift for dev, llvm for debugging) and cargo config
+- **bun** / **bun-only** — pinned `bun add --global` CLIs plus the Bun-only guard: `node`, `nodejs`, `npm`, `npx`, `pnpm`, `pnpx`, `yarn`, `yarnpkg`, and `corepack` are shadowed in the user profile by a launcher that exits 127 with a JSON error naming the `bun`/`bunx` replacement (and transparently re-execs `#!/usr/bin/env node` CLIs under `~/.bun/install/global` with Bun)
+- **grok-shebangs** — activation rewrites `#!/bin/bash` shebangs under `~/.grok` and Hyprland custom scripts so NixOS can exec plugin hooks
+- **apps** — Gloomberb, Grok Bot, Grok Build, Hermes Agent (CLI + desktop), OpenCode Desktop, Kraken Desktop, Spotifast, Penguin Mail, Wispr Flow
+- **readest** — wrapper persists Readest's CEF cache under `$XDG_STATE_HOME/readest` so cache cleanup doesn't log it out; desktop entry overridden
+- **keyring** — oo7 Secret Service (gnome-keyring off), libsecret, Seahorse, sops/age; `SOPS_AGE_KEY_FILE` set
+- **git** / **ssh** — active identity `awfixer` (switchable to `solved`), 1Password SSH agent for login and signing, `SSH_AUTH_SOCK` pointed at the 1Password agent
+- **zsh** — oh-my-zsh, autosuggestions, syntax highlighting, history search, plugins, aliases (`nrs`, `hm-act`, `nfu`, etc.), extra PATH entries
+- **direnv** — nix-direnv with zsh integration and `.env` autoload
+- **screenshots** — `screenshot-region`, `screenshot-full`, `screenshot-window` (grim/slurp/satty → clipboard + `~/Pictures/Screenshots`)
+- **appearance** — dark mode via GSettings/dconf
+- **packages** — CLI/GUI utilities, session helpers (gnome-calendar, power stats, mission-center, wlogout), on-demand LibreOffice, OnlyOffice, Ente Auth/Desktop, Filen
+- **user-dirs** — XDG user directories including `~/Projects`, locale `en_US`
+- **default.nix** — XDG MIME defaults: Chromium for HTML, Helium for HTTP(S), OnlyOffice for MS Office formats, LibreOffice for ODF, plus deep links (`kraken`, `cursor`, `grokbot`, `sand`, `wispr-flow`, `opencode`, `readest`, `discord` → Discord Phoenix)
 
 ## Exported packages
 
@@ -71,9 +130,11 @@ nix build .#kraken-desktop
 
 | Output | What it is |
 | --- | --- |
-| `helium-browser` | Helium browser |
-| `helium-devtools` | Python MCP server for debugging Helium (`packages/helium-devtools`, pytest suite included) |
+| `helium-browser` | Helium browser (AppImage repackaged) |
+| `helium-devtools` | Python MCP server / devtools bridge for Helium (`packages/helium-devtools`, pytest suite included) |
 | `gloomberb` | [Gloomberb](https://github.com/gloom-sh/gloomberb) binary wrapper |
+| `grok-build-desktop` | Grok Build desktop (Cursor "Golden" channel AppImage, built with `buildVscode`) |
+| `grok-bot` | Grok Bot desktop agent (`.deb` repackaged) |
 | `hermes-agent` | Hermes Agent CLI/TUI and Electron desktop app (`hermes` + `hermes-desktop`) |
 | `hermes-cli`, `hermes-desktop` | Granular upstream Hermes Agent CLI and desktop outputs |
 | `discord-canary` | Vanilla Discord Canary (latest Linux x64 build from updates.discord.com) |
@@ -84,9 +145,11 @@ nix build .#kraken-desktop
 | `wispr-flow` | Wispr Flow voice dictation (AppImage, patched for NixOS) |
 | `opencode-desktop` | OpenCode desktop (latest Linux x64 AppImage from opencode.ai) |
 | `rootapp` | Root community chat app (Linux x64 AppImage, patched for NixOS) |
-| `omnidiff` | Content-aware diff, used as `git diff` |
+| `omnidiff` | Content-aware diff for code, images, fonts, archives, PDFs; includes zsh completion |
 | `onepassword-beta` | 1Password Linux beta, including `1password-mcp` |
 | `playwright-test`, `playwright-browsers`, `playwright-driver`, `prisma`, `prisma-engines` | System Playwright/Prisma binaries reused outside the OS config |
+
+`packages/` also holds `macbook-thermal`, which is exposed through the nixpkgs overlay and installed by `hosts/laptop/thermal.nix` rather than as a top-level flake package.
 
 ### Dev shell
 
@@ -94,17 +157,13 @@ nix build .#kraken-desktop
 nix develop ~/awfixeros
 ```
 
-Provides Node.js, Playwright, Prisma engines, and PHP with Composer, and exports `PLAYWRIGHT_BROWSERS_PATH` / `PRISMA_SCHEMA_ENGINE_BINARY` so project-local npm/Bun installs use the system binaries instead of downloading their own.
+Provides Node.js, Playwright, Prisma, PHP with Composer, and exports `PLAYWRIGHT_BROWSERS_PATH`, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`, `PRISMA_SCHEMA_ENGINE_BINARY`, `PRISMA_FMT_BINARY`, and related variables so project-local npm/Bun installs use the system binaries instead of downloading their own. Locally built Prisma engines under `~/.local/prisma/bin` are preferred when present.
 
 ## Secrets
 
 Secrets are managed with [sops-nix](https://github.com/Mic92/sops-nix) using an age key:
 
-- `~/.config/sops/age/keys.txt` — used by the `sops` CLI when editing
-- `sops.age.keyFile` in `modules/sops.nix` — used by NixOS activation to decrypt
+- `~/.config/sops/age/keys.txt` — used by the `sops` CLI and by NixOS activation (`sops.age.keyFile` in `modules/sops.nix`)
+- `.sops.yaml` — holds only the public age key and only encrypts files under `secrets/`
 
-Edit with `sops secrets/secrets.yaml`. The age private key should be backed up in 1Password.
-
-## Desktop
-
-acwm is the Wayland session (`modules/acwm.nix`, `home-manager/acwm.nix`). The compositor comes from the local path input `/home/awfixer/Projects/acwm`; SDDM and PAM settings live in `modules/desktop.nix`.
+Edit with `sops secrets/secrets.yaml`. Declared secrets: `placeholder`, `nix-access-token-github`, `depot-token`. The age private key should be backed up in 1Password ("awfixeros — sops age key"); never commit key material.
