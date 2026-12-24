@@ -56,6 +56,7 @@
     ./helium.nix
     ./helium-devtools.nix
     ./bun.nix
+    ./bun-only.nix
     ./grok-shebangs.nix
     ./gloomberb.nix
     ./hermes-agent.nix

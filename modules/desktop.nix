@@ -16,6 +16,17 @@ in
     extraPackages = [ sddmTheme ];
   };
 
+  # libinput 1.33.0 aborts on this laptop's Apple SPI touchpad when the
+  # tap-to-click state machine is active
+  # (evdev-mt-touchpad-tap.c: tp_tap_handle_state assertion). SDDM's Wayland
+  # greeter runs nixpkgs Weston linked against libinput 1.33.0, so a tap at
+  # the greeter kills Weston and drops tty1 back to the boot console. The
+  # NixOS SDDM module derives Weston's enable-tap from
+  # services.libinput.mouse.tapping. acwm uses its own locked nixpkgs
+  # (libinput 1.31.3), so it is unaffected.
+  services.libinput.mouse.tapping = false;
+  services.libinput.touchpad.tapping = false;
+
   # GTK settings and Dolphin trash://
   programs.dconf.enable = true;
   services.gvfs.enable = true;
