@@ -65,14 +65,14 @@
 
 let
   pname = "wispr-flow";
-  version = "1.6.1898";
+  version = "1.6.1959";
 
   # update: json https://dl.wisprflow.com/wispr-flow/linux/x64/latest.json
   # The AppImage name carries the version, so refresh version and hash together
   # when latest.json moves.
   src = fetchurl {
     url = "https://dl.wisprflow.com/wispr-flow/linux/x64/WisprFlow-${version}-x64.AppImage";
-    hash = "sha256-tZkpVOUVl4rjUHX4TUII6SQ3cUlEG+kXfnep/Yd8IXg=";
+    hash = "sha256-ka/cNMauNpinwft9NsuQE4AQnjaiV177X69iIL2YOXg=";
   };
 
   appDir = appimageTools.extract {

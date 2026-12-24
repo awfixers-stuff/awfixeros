@@ -25,6 +25,7 @@
       export PATH="$HOME/.pdtm/go/bin:$PATH"
       export PATH="$HOME/.bun/bin:$PATH"
       source $HOME/.config/laravel-cli/env.sh
+      export PATH="$HOME/.cargo/bin:$PATH"
       export PATH="$HOME/.config/composer/vendor/bin:$PATH"
       export PATH="$HOME/go/bin:$PATH"
       ''

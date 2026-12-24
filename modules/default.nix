@@ -16,6 +16,7 @@
     ./acwm.nix
     ./nixld.nix
     ./nixpkgs.nix
+    ./playwright.nix
     ./programs.nix
     ./rust.nix
     ./services.nix

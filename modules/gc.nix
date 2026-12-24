@@ -63,9 +63,20 @@ let
     cacheClean = true;
     cacheSchedule = "daily";
     cacheRandomDelay = "30min";
-    # Delete files under ~/.cache older than this. ~/.cache/kache is excluded
-    # because kache enforces its own local_max_size cap.
+    # Delete files under ~/.cache older than this. Some apps keep durable
+    # webview state (localStorage/login) in XDG_CACHE_HOME, so excluded dirs
+    # below are skipped. ~/.cache/kache is excluded because kache enforces its
+    # own local_max_size cap.
     cacheMaxAgeDays = 14;
+    cacheExcludeDirs = [
+      "kache"
+      # Nix keeps bare git repos under ~/.cache/nix/tarball-cache-v2; deleting
+      # empty dirs there removes their refs/ and breaks flake fetching.
+      "nix"
+      # Readest's CEF profile lives here if it is ever launched outside the
+      # wrapper in home-manager/readest.nix; never prune its auth/settings.
+      "com.bilingify.readest"
+    ];
 
     # OpenCode stores git snapshots per project under ~/.local/share/opencode/
     # snapshot; these accumulate indefinitely. Delete snapshots idle for longer
@@ -93,6 +104,8 @@ let
     journalMaxRetention = "14day";
     journalMaxFileSec = "7day";
   };
+
+  cacheExcludes = lib.concatMapStringsSep " " (name: "! -path \"$cache/${name}\" ! -path \"$cache/${name}/*\"") cfg.cacheExcludeDirs;
 
   gcGate = pkgs.writeShellScript "awfixeros-gc-gate" ''
     set -u
@@ -181,9 +194,9 @@ let
     cache="$HOME/.cache"
     if [ -d "$cache" ]; then
       find "$cache" -type f -mtime +${toString cfg.cacheMaxAgeDays} \
-        ! -path "$cache/kache/*" -delete
+        ${cacheExcludes} -delete
       find "$cache" -mindepth 1 -depth -type d -empty \
-        ! -path "$cache/kache" ! -path "$cache/kache/*" -delete
+        ${cacheExcludes} -delete
     fi
     ${lib.optionalString cfg.pruneOpencodeSnapshots ''
       snapshots="$HOME/.local/share/opencode/snapshot"

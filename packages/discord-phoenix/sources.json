@@ -1,7 +1,7 @@
 {
   "distro": {
-    "hash": "sha256-jbN3ewAq93Li1iQM5hy4NgpSqy872LoujK7tUeOGKm4=",
-    "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101989/full.distro"
+    "hash": "sha256-XAfeyagvi1UQsdkOlftxzgU7LABnoKeyPztHaPYBpGs=",
+    "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.102204/full.distro"
   },
-  "version": "2.0.101989"
+  "version": "2.0.102204"
 }

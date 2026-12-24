@@ -23,13 +23,13 @@
 
 stdenv.mkDerivation rec {
   pname = "penguin-mail";
-  version = "1.1.2";
+  version = "1.1.3";
 
   # https://github.com/c9dev/penguin-mail/releases/tag/v1.0.12
   # Needs GTK 4, libadwaita >= 1.8, WebKitGTK 6.0 (upstream README).
   src = fetchurl {
     url = "https://github.com/c9dev/penguin-mail/releases/download/v${version}/penguin-mail-${version}-x86_64.tar.gz";
-    hash = "sha256-XSZaeqM7EIpCgQww0+AKyOq24y4xtRrLcPAU0IvxdCo=";
+    hash = "sha256-8j34D043jtXecReIdaui0EuWvTKsxGBwaXCVkgibtpY=";
   };
 
   sourceRoot = "penguin-mail-${version}-x86_64";

@@ -18,6 +18,8 @@
       "x-scheme-handler/sand" = [ "grok-bot.desktop" ];
       "x-scheme-handler/wispr-flow" = [ "ai.wispr.Flow.desktop" ];
       "x-scheme-handler/opencode" = [ "ai.opencode.desktop.desktop" ];
+      # Readest OAuth callback (and other readest:// deep links).
+      "x-scheme-handler/readest" = [ "readest.desktop" ];
       # Discord deep links.
       "x-scheme-handler/discord" = [ "discord-phoenix.desktop" ];
 
@@ -44,6 +46,7 @@
     ./keyring.nix
     ./appearance.nix
     ./acwm.nix
+    ./readest.nix
     ./screenshots.nix
     ./direnv.nix
     ./zsh.nix

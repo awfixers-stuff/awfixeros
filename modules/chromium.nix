@@ -12,4 +12,9 @@ in
     enable = true;
     extensions = [ onePasswordExtId ];
   };
+
+  # firecrawl-local looks for a Chrome/Chromium in FHS paths (/usr/bin/chromium
+  # etc.) and PATH, neither of which reliably finds NixOS' wrapper. Point it at
+  # the system Chromium explicitly.
+  environment.sessionVariables.FIRECRAWL_CHROME_PATH = "${pkgs.chromium}/bin/chromium";
 }
